@@ -29,6 +29,56 @@
               <div class="loading-bar-progress"></div>
             </div>
           </ng-container>
+
+          <ng-container *ngIf="content.customContent?.type === 'review_form'">
+            <br />
+            <div class="review-form">
+              <div class="review-form-item">
+                <label>{{ 'Apply reason' | translate }} <span class="required">*</span></label>
+                <textarea
+                  nz-input
+                  name="reviewReason"
+                  [(ngModel)]="reviewReason"
+                  [nzAutosize]="{ minRows: 2, maxRows: 4 }"
+                  [placeholder]="'Please enter apply reason' | translate"
+                ></textarea>
+                <div class="field-error" *ngIf="reviewFormSubmitted && isReviewFieldEmpty(reviewReason)">
+                  {{ 'Apply reason is required' | translate }}
+                </div>
+              </div>
+              <div class="review-form-item">
+                <label>{{ 'Operation content' | translate }} <span class="required">*</span></label>
+                <textarea
+                  nz-input
+                  name="reviewOperationContent"
+                  [(ngModel)]="reviewOperationContent"
+                  [nzAutosize]="{ minRows: 2, maxRows: 4 }"
+                  [placeholder]="'Please enter operation content' | translate"
+                ></textarea>
+                <div
+                  class="field-error"
+                  *ngIf="reviewFormSubmitted && isReviewFieldEmpty(reviewOperationContent)"
+                >
+                  {{ 'Operation content is required' | translate }}
+                </div>
+              </div>
+              <div class="review-form-item">
+                <label>{{ 'Operation duration' | translate }} <span class="required">*</span></label>
+                <input
+                  nz-input
+                  name="reviewOperationDuration"
+                  [(ngModel)]="reviewOperationDuration"
+                  [placeholder]="'Please enter operation duration, e.g. 30 minutes' | translate"
+                />
+                <div
+                  class="field-error"
+                  *ngIf="reviewFormSubmitted && isReviewFieldEmpty(reviewOperationDuration)"
+                >
+                  {{ 'Operation duration is required' | translate }}
+                </div>
+              </div>
+            </div>
+          </ng-container>
         </ng-template>
       </nz-alert>
     </div>
@@ -47,7 +97,11 @@
 
   <div *nzModalFooter class="nz-modal-footer">
     <ng-container *ngFor="let action of content.actions">
-      <button nz-button [nzType]="action.type || 'default'" (click)="action.callback()">
+      <button
+        nz-button
+        [nzType]="action.type || 'default'"
+        (click)="action.callback()"
+      >
         {{ action.text | translate }}
       </button>
     </ng-container>

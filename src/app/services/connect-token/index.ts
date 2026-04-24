@@ -47,6 +47,8 @@ export class ConnectTokenService {
         (error) => {
           this.handleError({
             tokenID: connectToken.id,
+            assetId: connectToken.asset,
+            account: connectToken.account,
             code: error.error.code,
             tokenAction: 'exchange',
             error: error

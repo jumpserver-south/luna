@@ -9,14 +9,18 @@ import { SettingService } from '@app/services/setting';
 import { Account, Asset, AuthInfo, ConnectData, Endpoint, Organization, View } from '@app/model';
 import * as CryptoJS from 'crypto-js';
 import { OrganizationService } from './organization';
+import { LoginExpiredDialogService } from './dialog/login-expired.service';
 import { I18nService } from '@app/services/i18n';
+import { getAppBasePath, getAppRoutePath, withSitePrefix } from '@app/utils/path';
 
 declare function unescape(s: string): string;
 
 function gotoLogin() {
   const currentPath = encodeURI(document.location.pathname + document.location.search);
+  const loginUrl = new URL(withSitePrefix('/core/auth/login/'), document.location.origin);
+  loginUrl.searchParams.set('next', currentPath);
   setTimeout(() => {
-    window.location.href = document.location.origin + '/core/auth/login/?next=' + currentPath;
+    window.location.href = loginUrl.toString();
   }, 500);
 }
 
@@ -44,7 +48,8 @@ export class AppService {
     private _logger: LogService,
     private _settingSvc: SettingService,
     private _localStorage: LocalStorageService,
-    private _orgSvc: OrganizationService
+    private _orgSvc: OrganizationService,
+    private _loginExpiredDialog: LoginExpiredDialogService
   ) {
     this.setLogLevel();
     this.setOrgFromQueryString();
@@ -110,16 +115,24 @@ export class AppService {
 
   async doCheckProfile(recheck = false) {
     const status = await this.getProfileStatus(recheck);
-    if (['unauthorized', 'badrequest', 'error'].includes(status)) {
+    if (status === 'unauthorized') {
+      clearInterval(this.checkIntervalId);
+      this._loginExpiredDialog.showLoginExpired();
+      setTimeout(() => this.doCheckProfile(true), 5000);
+      this._logger.debug(`${status}, waiting for login`);
+    } else if (['badrequest', 'error'].includes(status)) {
       clearInterval(this.checkIntervalId);
       const ok = confirm(this._i18n.instant(this.getErrorMsg(status)));
       if (ok && !this.newLoginHasOpen) {
-        window.open('/core/auth/login/?next=/luna/', '_blank');
+        const loginUrl = new URL(withSitePrefix('/core/auth/login/'), window.location.origin);
+        loginUrl.searchParams.set('next', getAppBasePath());
+        window.open(loginUrl.toString(), '_blank');
         this.newLoginHasOpen = true;
       }
       setTimeout(() => this.doCheckProfile(true), 5000);
       this._logger.debug(`${status}, redirect to login`);
     } else if (status === 'ok') {
+      this._loginExpiredDialog.clearLoginExpired();
       this.newLoginHasOpen = false;
       if (recheck) {
         this.intervalCheckLogin().then();
@@ -159,10 +172,11 @@ export class AppService {
     }
 
     if (User.logined) {
-      if (document.location.pathname === '/login/') {
+      this.intervalCheckLogin().then();
+      if (document.location.pathname === withSitePrefix('/login/')) {
         this._router.navigate(['']);
       } else {
-        this._router.navigate([document.location.pathname]);
+        this._router.navigateByUrl(getAppRoutePath(document.location.pathname));
       }
       return;
     }
@@ -269,7 +283,7 @@ export class AppService {
       direct: connectData.direct
     };
 
-    this.setAccountLocalAuth(asset, account, manualAuthInfo);
+    this.setAccountLocalAuth(asset, account, manualAuthInfo, connectData.autoLogin);
     this._localStorage.set(key, saveData);
   }
 
@@ -288,9 +302,20 @@ export class AppService {
       return connectData;
     }
 
+    let matched: AuthInfo;
     if (connectData.account) {
       const auths = this.getAccountLocalAuth(asset.id);
-      const matched = auths.find(item => item.alias === connectData.account.alias);
+      matched = auths.find(item => item.alias === connectData.account.alias);
+
+      if (!matched) {
+        const dynamicAccountAliases = ['@INPUT', '@USER'];
+        const isDynamicAccount =
+          dynamicAccountAliases.includes(connectData.account.alias) ||
+          dynamicAccountAliases.includes(connectData.account.username);
+        if (isDynamicAccount && auths.length > 0) {
+          matched = auths[0];
+        }
+      }
 
       if (matched) {
         connectData.manualAuthInfo = matched;
@@ -348,16 +373,14 @@ export class AppService {
     return newAuths;
   }
 
-  setAccountLocalAuth(asset: Asset, account: Account, auth: AuthInfo) {
+  setAccountLocalAuth(asset: Asset, account: Account, auth: AuthInfo, autoLogin = false) {
     const assetId = asset.id;
-    const newAuth = Object.assign({ alias: account.alias, username: account.username }, auth);
+    const newAuth = Object.assign({ username: account.username }, auth, { alias: account.alias });
 
-    // 如果 auth.alias 是 undefined，保持使用 account.alias
-    if (auth.alias === undefined && account.alias !== undefined) {
-      newAuth.alias = account.alias;
-    }
-
-    if (!auth.secret || !auth.rememberAuth || !this._settingSvc.globalSetting.SECURITY_LUNA_REMEMBER_AUTH) {
+    const shouldRememberSecret =
+      (auth.rememberAuth || autoLogin) &&
+      this._settingSvc.globalSetting.SECURITY_LUNA_REMEMBER_AUTH;
+    if (!auth.secret || !shouldRememberSecret) {
       newAuth.secret = '';
     } else {
       newAuth.secret = this.encrypt(auth.secret);

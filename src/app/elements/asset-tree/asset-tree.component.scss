@@ -11,19 +11,33 @@
   @content;
 }
 
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .tree-container {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
+  overflow: hidden;
   background-color: var(--el-asset-tree-bg-color);
 
   .tree-type {
+    flex: 0 0 30px;
+    min-height: 30px;
+    overflow: hidden;
     transition: all 0.3s;
 
     .tree-type-banner {
       position: relative;
       display: flex;
+      flex: 0 0 30px;
       height: 30px;
+      min-height: 30px;
       line-height: 30px;
       padding-right: 11px;
       padding-left: 15px;
@@ -141,9 +155,10 @@
 
     .tree-type-content {
       position: relative;
-      padding: 5px 10px;
-      min-height: 40px;
-      height: calc(100% - 31px);
+      flex: 1 1 0;
+      padding: 1px;
+      min-height: 0;
+      height: auto;
       background-color: var(--el-asset-tree-bg-color);
       overflow: hidden;
       scrollbar-gutter: stable both-edges;
@@ -170,7 +185,11 @@
     }
 
     &.expand-tree {
-      height: calc(100% - 31px);
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 0;
+      height: auto;
     }
   }
 }
@@ -286,7 +305,62 @@ tr:hover {
 }
 
 .view-menu__data {
+  position: relative;
   padding: 0 6px;
+}
+
+.view-menu__label {
+  flex: 1;
+}
+
+.view-menu__submenu-arrow {
+  margin-left: 12px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.view-menu__item--has-submenu {
+  .view-menu__data {
+    display: flex;
+    align-items: center;
+    padding-right: 10px;
+  }
+
+  &:hover > .view-menu__data > .view-menu__submenu {
+    display: block;
+  }
+}
+
+.view-menu__submenu {
+  display: none;
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  margin: 0;
+  padding: 6px 0;
+  min-width: 120px;
+  border-radius: 2px;
+  background-color: var(--el-dropdown-bg-color);
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  z-index: 1001;
+
+  .view-menu__submenu-data {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 140px;
+    padding-right: 10px;
+  }
+
+  .view-menu__submenu-label {
+    flex: 1;
+    padding-right: 8px;
+  }
+
+  .view-menu__submenu-check {
+    font-size: 12px;
+    color: #52c41a;
+  }
 }
 
 .open-tree {

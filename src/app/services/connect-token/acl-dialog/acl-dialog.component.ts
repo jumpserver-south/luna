@@ -44,6 +44,11 @@ export class ElementACLDialogComponent implements OnInit {
   public tokenID: string;
   public faceVerifyUrl: SafeResourceUrl;
   content: DialogContent;
+  // 审批申请表单字段
+  public reviewReason: string = '';
+  public reviewOperationContent: string = '';
+  public reviewOperationDuration: string = '';
+  public reviewFormSubmitted: boolean = false;
   private timerCheckTicket: number;
 
   constructor(
@@ -227,6 +232,11 @@ export class ElementACLDialogComponent implements OnInit {
   }
 
   onConfirmReview() {
+    this.reviewFormSubmitted = true;
+    if (this.isReviewFormInvalid()) {
+      return;
+    }
+
     const successCallback = (connToken: ConnectionToken) => {
       if (connToken && connToken.from_ticket) {
         this.connectionToken = connToken;
@@ -245,17 +255,20 @@ export class ElementACLDialogComponent implements OnInit {
       this.content = this.getDialogContent(this.code);
     };
 
+    const reviewInfo = {
+      reason: this.reviewReason.trim(),
+      operationContent: this.reviewOperationContent.trim(),
+      operationDuration: this.reviewOperationDuration.trim(),
+    };
+
     if (this.tokenAction === 'exchange') {
-      this._http.exchangeConnectToken(this.tokenID, true).subscribe(successCallback, errorCallback);
+      this._http.exchangeConnectToken(this.tokenID, true, false, undefined, reviewInfo)
+        .subscribe(successCallback, errorCallback);
+    } else if (this.data.connectData && this.data.connectData.direct) {
+      this._http.adminConnectToken(this.asset, this.data.connectData, true, false, undefined, reviewInfo)
+        .subscribe(successCallback, errorCallback);
     } else {
-      if (this.data.connectData && this.data.connectData.direct) {
-        this._http
-          .adminConnectToken(this.asset, this.data.connectData, true)
-          .subscribe(successCallback, errorCallback);
-        return;
-      }
-      this._http
-        .createConnectToken(this.asset, this.connectInfo, true)
+      this._http.createConnectToken(this.asset, this.connectInfo, true, false, undefined, reviewInfo)
         .subscribe(successCallback, errorCallback);
     }
   }
@@ -313,6 +326,15 @@ export class ElementACLDialogComponent implements OnInit {
     }, 3000);
   }
 
+  isReviewFieldEmpty(value: string): boolean {
+    return !value || !value.trim();
+  }
+
+  private isReviewFormInvalid(): boolean {
+    return [this.reviewReason, this.reviewOperationContent, this.reviewOperationDuration]
+      .some(field => this.isReviewFieldEmpty(field));
+  }
+
   private getDialogContent(code: string): DialogContent {
     const vm = this;
     const contentMap: { [key: string]: DialogContent } = {
@@ -331,6 +353,9 @@ export class ElementACLDialogComponent implements OnInit {
       acl_review: {
         title: 'Login reminder',
         message: 'Need review for login asset',
+        customContent: {
+          type: 'review_form',
+        },
         actions: [
           {
             text: 'Cancel',

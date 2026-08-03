@@ -369,7 +369,8 @@ export class HttpService {
     connectData: ConnectData,
     createTicket = false,
     face_verify = false,
-    face_monitor_token?: string
+    face_monitor_token?: string,
+    reviewInfo?: { reason: string; operationContent: string; operationDuration: string }
   ) {
     let params = createTicket ? '?create_ticket=1' : '';
     params += face_verify ? '?face_verify=1' : '';
@@ -394,6 +395,11 @@ export class HttpService {
       connect_method: connectMethod.value,
       connect_options: connectOption
     };
+    if (reviewInfo) {
+      data.review_reason = reviewInfo.reason;
+      data.review_operation_content = reviewInfo.operationContent;
+      data.review_operation_duration = reviewInfo.operationDuration;
+    }
     return this.post<ConnectionToken>(url, data).pipe(
       catchError(this.handleConnectMethodExpiredError.bind(this))
     );
@@ -409,7 +415,8 @@ export class HttpService {
     connectData: AdminConnectData,
     createTicket = false,
     face_verify = false,
-    face_monitor_token?: string
+    face_monitor_token?: string,
+    reviewInfo?: { reason: string; operationContent: string; operationDuration: string }
   ) {
     let params = '';
     params += createTicket ? '?create_ticket=1' : '';
@@ -418,7 +425,7 @@ export class HttpService {
     const url = '/api/v1/authentication/admin-connection-token/' + params;
     const { account, protocol } = connectData;
     const connectOption = connectData.connectOption || {};
-    const data = {
+    const data: any = {
       asset: asset.id,
       account: account.id,
       protocol: protocol.name,
@@ -426,6 +433,11 @@ export class HttpService {
       connect_method: connectData.method || connectData.connectMethod.value,
       connect_options: connectOption
     };
+    if (reviewInfo) {
+      data.review_reason = reviewInfo.reason;
+      data.review_operation_content = reviewInfo.operationContent;
+      data.review_operation_duration = reviewInfo.operationDuration;
+    }
     return this.post<ConnectionToken>(url, data).pipe(
       catchError(this.handleConnectMethodExpiredError.bind(this))
     );
@@ -435,13 +447,19 @@ export class HttpService {
     tokenID: string,
     createTicket = false,
     face_verify = false,
-    face_monitor_token?: string
+    face_monitor_token?: string,
+    reviewInfo?: { reason: string; operationContent: string; operationDuration: string }
   ) {
     let params = createTicket ? '?create_ticket=1' : '';
     params += face_verify ? '?face_verify=1' : '';
     params += face_monitor_token ? `&face_monitor_token=${face_monitor_token}` : '';
     const url = '/api/v1/authentication/connection-token/exchange/' + params;
-    const data = { id: tokenID };
+    const data: any = { id: tokenID };
+    if (reviewInfo) {
+      data.review_reason = reviewInfo.reason;
+      data.review_operation_content = reviewInfo.operationContent;
+      data.review_operation_duration = reviewInfo.operationDuration;
+    }
     return this.post<ConnectionToken>(url, data);
   }
 

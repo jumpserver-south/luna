@@ -393,13 +393,15 @@ export class HttpService {
       input_secret: secret,
       input_secret_type: inputSecretType,
       connect_method: connectMethod.value,
-      connect_options: connectOption
+      connect_options: connectOption,
+      ...(reviewInfo
+        ? {
+            review_reason: reviewInfo.reason,
+            review_operation_content: reviewInfo.operationContent,
+            review_operation_duration: reviewInfo.operationDuration
+          }
+        : {})
     };
-    if (reviewInfo) {
-      data.review_reason = reviewInfo.reason;
-      data.review_operation_content = reviewInfo.operationContent;
-      data.review_operation_duration = reviewInfo.operationDuration;
-    }
     return this.post<ConnectionToken>(url, data).pipe(
       catchError(this.handleConnectMethodExpiredError.bind(this))
     );
